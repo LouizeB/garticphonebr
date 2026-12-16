@@ -5,15 +5,97 @@ body{display:block;padding:16px}main{margin:auto}header{display:flex;justify-con
 #app>svg{width:155px}#app>p{font-size:16px;max-width:510px;margin:14px auto}.row{display:flex;gap:10px;align-items:center}.face{flex:none;width:40px;height:40px}#portrait .face{width:58px;height:58px}#portrait{display:flex}input{min-width:0}
 .play{width:min(100%,1050px)}.play article{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}#panel{text-align:left;padding:18px;font-size:15px}h3{margin:0 0 10px}.player{padding:5px 0;border-top:1px solid #ded6ca}.player span{flex:1;overflow-wrap:anywhere}.player b{white-space:nowrap;color:#592fae}#log{height:190px;overflow:auto;overflow-wrap:anywhere;background:white;border:2px solid;border-radius:12px;padding:10px}#log p{margin:0 0 8px}#chat{margin-top:18px}#chat button{width:auto}#chat input,#chat button{padding:10px}#clock{display:inline-block;background:#ffe15e;padding:6px 12px;border-radius:20px;font-weight:900;font-variant-numeric:tabular-nums;margin-left:12px}#clock.warn{background:#a61c42;color:white}
 @media(max-width:780px){.play article{grid-template-columns:100%}header{letter-spacing:1px}body{padding:12px}h2{font-size:25px}.tools{gap:6px}#app>svg{width:120px}}
-.mascot{width:clamp(100px,18vw,148px);background:none;border:none;border-radius:0;display:block;margin:auto}header .mascot{width:42px;margin:0}</style><link rel="icon" href="gato.svg">
-<main><header><span class="row"><img class="mascot" src="gato.svg" alt="">GARTIC PIRATA</span><select hidden id="lang" aria-label="Language / Idioma" onchange="language(this.value)"><option value="0">English</option><option value="1">Português</option><option value="2">Español</option></select></header><article><section><div id="app"></div><div role="alert" id="error"></div></section><section id="panel" hidden><h3 id="ranking"></h3><div id="players"></div><div id="chat"><h3>Chat</h3><div id="log" role="log"></div><form class="row" onsubmit="event.preventDefault();talk()"><input id="msg" maxlength="180" required autocomplete="off"><button id="send"></button></form></div></section></article><footer></footer></main>
+.mascot{width:clamp(100px,18vw,148px);background:none;border:none;border-radius:0;display:block;margin:auto}header .mascot{width:42px;margin:0}#audioBar{display:flex;justify-content:center;gap:10px;margin:0 0 16px}#audioBar button{margin:0;width:auto;padding:9px 14px;font-size:14px;background:#ffe15e}#audioBar button[aria-pressed=false]{background:#fffbef;text-decoration:line-through}#audioBar svg{width:18px;vertical-align:middle;margin-right:6px}</style><link rel="icon" href="gato.svg">
+<main><header><span class="row"><img class="mascot" src="gato.svg" alt="">GARTIC PIRATA</span><select hidden id="lang" aria-label="Language / Idioma" onchange="language(this.value)"><option value="0">English</option><option value="1">Português</option><option value="2">Español</option></select></header><div id="audioBar"><button id="music" onclick="toggleAudio(0)"></button><button id="sounds" onclick="toggleAudio(1)"></button></div><article><section><div id="app"></div><div role="alert" id="error"></div></section><section id="panel" hidden><h3 id="ranking"></h3><div id="players"></div><div id="chat"><h3>Chat</h3><div id="log" role="log"></div><form class="row" onsubmit="event.preventDefault();talk()"><input id="msg" maxlength="180" required autocomplete="off"><button id="send"></button></form></div></section></article><footer></footer></main>
 <script>
 const $=s=>document.querySelector(s),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),show=s=>{$('#app').innerHTML=s;fail('')},fail=t=>$('#error').textContent=t
 const btn=(label,fn,c='')=>'<button type="button" class="'+c+'" onclick="'+fn+'">'+label+'</button>'
 let lang=0,exit='',faces=[],scores=[],face=-1,tick,deadline
 const t=(en,pt,es)=>[en,pt,es][lang]
+let audio,buses=[],beat=0,nextBeat=0,loopId
+const enabled=['music','sounds'].map(key=>{
+ try{return localStorage.getItem('pirata.'+key)!=='off'}catch{return true}
+})
+function audioLabels(){
+ const labels=[t('Lo-fi music','Música lo-fi','Música lo-fi'),t('Sounds','Sons','Sonidos')]
+ const icons=['M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14']
+ ;['#music','#sounds'].forEach((selector,i)=>{
+  const el=$(selector)
+  el.ariaPressed=String(enabled[i])
+  el.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="'+icons[i]+(enabled[i]?'':'M2 2L22 22')+'"/></svg>'+labels[i]
+ })
+}
+function toggleAudio(i){
+ enabled[i]=!enabled[i]
+ try{localStorage.setItem('pirata.'+['music','sounds'][i],enabled[i]?'on':'off')}catch{}
+ audioLabels()
+ if(audio){
+  buses[i].gain.setTargetAtTime(+enabled[i],audio.currentTime,.015)
+  if(i===0)syncMusic()
+ }
+ if(enabled[i])startAudio()
+ if(i===1)cue([72,76])
+}
+function startAudio(){
+ if(!enabled.some(Boolean))return
+ const Context=window.AudioContext||window.webkitAudioContext
+ if(!Context)return
+ if(!audio){
+  audio=new Context()
+  buses=enabled.map(on=>{
+   const bus=audio.createGain()
+   bus.gain.value=+on
+   bus.connect(audio.destination)
+   return bus
+  })
+  syncMusic()
+ }
+ if(audio.state==='suspended')audio.resume().catch(()=>{})
+}
+function tone(bus,note,time,duration,volume,type='sine',kick=false){
+ const osc=audio.createOscillator(),gain=audio.createGain()
+ osc.type=type
+ osc.frequency.setValueAtTime(440*2**((note-69)/12),time)
+ if(kick)osc.frequency.exponentialRampToValueAtTime(48,time+.09)
+ gain.gain.setValueAtTime(0,time)
+ gain.gain.linearRampToValueAtTime(volume,time+(kick?.004:.018))
+ gain.gain.exponentialRampToValueAtTime(.0001,time+duration)
+ osc.connect(gain).connect(buses[bus])
+ osc.start(time);osc.stop(time+duration+.01)
+}
+function cue(notes){
+ if(audio&&enabled[1])notes.forEach((n,i)=>tone(1,n,audio.currentTime+i*.095,.32,.066))
+}
+// 76 BPM, swung eighth notes. Fmaj9, Em7, Dm9, G13.
+const harmony=[[41,57,60,64,67],[40,55,59,62,67],[38,53,57,60,64],[43,53,59,64,69]]
+const lead=[72,0,0,76,0,74,0,69,0,71,0,0,67,0,0,0,69,0,72,0,0,76,0,74,71,0,0,69,0,67,0,0]
+function schedule(){
+ const step=30/76
+ if(nextBeat<audio.currentTime)nextBeat=audio.currentTime+.03
+ while(nextBeat<audio.currentTime+.18){
+  const k=beat%8,chord=harmony[Math.floor(beat/8)%4],at=nextBeat+(k%2?.046:0)
+  if(k===0||k===5)chord.slice(1).forEach((n,i)=>tone(0,n,at+i*.015,k?1.4:3,k?.015:.028,'triangle'))
+  if(k===0||k===4)tone(0,chord[0],at,1.65,.069)
+  if(k===0||k===5)tone(0,50,at,.27,.092,'sine',true)
+  if(k===2||k===6)tone(0,79,at,.065,.016,'triangle')
+  const melody=lead[beat%32]
+  if(melody&&beat%64<56){
+   tone(0,melody,at,1.5,.034)
+   tone(0,melody,at+step*.75,1,.009)
+  }
+  beat++;nextBeat+=step
+ }
+}
+function syncMusic(){
+ if(loopId)clearInterval(loopId)
+ if(enabled[0]){
+  nextBeat=audio.currentTime+.03
+  schedule();loopId=setInterval(schedule,80)
+ }
+}
+audioLabels()
 function language(i){
- lang=+i
+ lang=+i;audioLabels()
  document.documentElement.lang=['en','pt-BR','es'][lang]
  exit=btn(t('Leave','Sair','Salir'),'location.href=location.pathname','link')
  $('footer').textContent=t('3–8 players • No sign-up','3 a 8 jogadores • Sem cadastro','3 a 8 jugadores • Sin registro')
@@ -124,7 +206,7 @@ function talk(){
 function relay(i,text){
  if(typeof text==='string'&&text.trim()&&text.length<=180)broadcast(()=>({type:'chat',name:names[i],text}))
 }
-function message(m){
+function message(m){cue([79]);
  const log=$('#log'),p=document.createElement('p')
  p.innerHTML='<strong>'+esc(m.name)+'</strong> '+esc(m.text)
  log.append(p)
@@ -145,16 +227,18 @@ if(m.type==='lobby')return show('<small>'+t("ROOM CODE", "CÓDIGO DA SALA", "CÓ
 if(m.type==='task'){round=m.r;task(round,m.n,m.prev)}
 if(m.type==='end'){books=m.books;names=m.names;album=0;gallery()}}
 async function copyLink(){let url=location.href.split('#')[0]+'#'+code;try{await navigator.clipboard.writeText(url);$('#app button').textContent=t("Invite copied!", "Convite copiado!", "¡Invitación copiada!")}catch{prompt(t("Copy the invite", "Copie o convite", "Copia la invitación"),url)}}
-function submitTurn(value){clearInterval(tick);if(!value.trim())return fail(t("Write a sentence first.", "Escreva uma frase primeiro.", "Escribe una frase primero."));let m={r:round,value};if(!local)show('<h2>'+t("Sent!", "Enviado!", "¡Enviado!")+'</h2>'+t('Waiting for everyone…','Aguardando o grupo…','Esperando al grupo…'));server?server.send(m):accept(me,m)}
-function task(r,n,prev){let title='<small>'+t('ROUND ','RODADA ','RONDA ')+(r+1)+' / '+n+'</small>'
+function submitTurn(value){clearInterval(tick);if(!value.trim())return fail(t("Write a sentence first.", "Escreva uma frase primeiro.", "Escribe una frase primero."));let m={r:round,value};cue([72,76]);if(!local)show('<h2>'+t("Sent!", "Enviado!", "¡Enviado!")+'</h2>'+t('Waiting for everyone…','Aguardando o grupo…','Esperando al grupo…'));server?server.send(m):accept(me,m)}
+function task(r,n,prev){cue([64,69]);let title='<small>'+t('ROUND ','RODADA ','RONDA ')+(r+1)+' / '+n+'</small>'
 if(r%2===0)return show(title+'<h2>'+(r?t("What do you see?", "O que você vê?", "¿Qué ves?"):t("Imagine a scene", "Invente uma cena", "Imagina una escena"))+'</h2>'+(r?photo(prev):'<p>'+t("How about a cat selling ice cream on the moon?", "Que tal um gato vendendo sorvete na Lua?", "¿Qué tal un gato vendiendo helados en la Luna?")+'</p>')+'<form onsubmit="event.preventDefault();submitTurn(document.querySelector(\'#phrase\').value)"><input id="phrase" required maxlength="120" aria-label="'+t("Sentence", "Frase", "Frase")+'" placeholder="'+t("Write your sentence", "Escreva sua frase", "Escribe tu frase")+'"><button>'+t("Pass it on", "Passar adiante", "Pasar al siguiente")+'</button></form>')
 show(title+'<span id="clock" role="timer">1:30</span><h2>'+t("Draw this scene", "Desenhe a frase", "Dibuja la escena")+'</h2><p>'+esc(prev)+'</p><canvas width="800" height="480" aria-label="'+t("Drawing area", "Área de desenho", "Área de dibujo")+'"></canvas><div class="tools"></div>'+btn(t("Pass it on", "Passar adiante", "Pasar al siguiente"),'sendArt()'))
 draw()
-const end=Date.now()+90000
+let lastSecond=90;const end=Date.now()+90000
 tick=setInterval(()=>{
  const n=Math.max(0,Math.ceil((end-Date.now())/1000))
  $('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
  $('#clock').className=n<=10?'warn':''
+ if(n>0&&n<=5&&lastSecond!==n)cue([81])
+ lastSecond=n
  if(!n)sendArt(true)
 },200)}
 let sendArt
@@ -170,8 +254,8 @@ c.onpointerdown=e=>{if(active)return;c.setPointerCapture(e.pointerId);active=tru
 c.onpointermove=e=>{if(active&&c.hasPointerCapture(e.pointerId)){g.lineTo(...point(e));g.stroke()}}
 c.onlostpointercapture=()=>active=false
 sendArt=auto=>auto||history.length?submitTurn(c.toDataURL('image/jpeg',.78)):fail(t("Draw something first.", "Faça um desenho antes de enviar.", "Dibuja algo primero."))}
-function gallery(){panel();show('<small id="gallery">'+t('STORY ','HISTÓRIA ','HISTORIA ')+(album+1)+' / '+books.length+'</small><h2>'+t("Here’s the twist!", "Deu nisso!", "¡Así quedó!")+'</h2>'+books[album].map((a,i)=>'<aside><small>'+esc(a.name)+(i&&i%2===0?' +'+a.points+' pts':'')+'</small>'+(i%2?photo(a.value):'<p>'+esc(a.value)+'</p>')+'</aside>').join('')+btn(album===books.length-1?t("Replay stories", "Rever histórias", "Revisar historias"):t("Next story", "Próxima história", "Siguiente historia"),'album=(album+1)%books.length;gallery()')+(local?btn(t("Play again", "Jogar de novo", "Jugar otra vez"),'start()','alt'): '')+exit);scrollTo(0,0)}
+function gallery(){if(!album)cue([60,64,67,72]);panel();show('<small id="gallery">'+t('STORY ','HISTÓRIA ','HISTORIA ')+(album+1)+' / '+books.length+'</small><h2>'+t("Here’s the twist!", "Deu nisso!", "¡Así quedó!")+'</h2>'+books[album].map((a,i)=>'<aside><small>'+esc(a.name)+(i&&i%2===0?' +'+a.points+' pts':'')+'</small>'+(i%2?photo(a.value):'<p>'+esc(a.value)+'</p>')+'</aside>').join('')+btn(album===books.length-1?t("Replay stories", "Rever histórias", "Revisar historias"):t("Next story", "Próxima história", "Siguiente historia"),'album=(album+1)%books.length;gallery()')+(local?btn(t("Play again", "Jogar de novo", "Jugar otra vez"),'start()','alt'): '')+exit);scrollTo(0,0)}
 show(`<img class="mascot" src="gato.svg" alt=""><h1>Gartic Pirata</h1><p>Choose your language<br>Escolha seu idioma<br>Elige tu idioma</p><form>${btn('English','choose(0)')}${btn('Português','choose(1)','alt')}${btn('Español','choose(2)','alt')}</form>`)
 $('#app button').focus()
-function choose(i){$('#lang').hidden=false;$('#lang').value=i;language(i)}
+function choose(i){startAudio();cue([67,72]);$('#lang').hidden=false;$('#lang').value=i;language(i)}
 </script></html>
