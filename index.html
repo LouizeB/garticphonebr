@@ -5,8 +5,61 @@ body{display:block;padding:16px}main{margin:auto}header{display:flex;justify-con
 #app>svg{width:155px}#app>p{font-size:16px;max-width:510px;margin:14px auto}.row{display:flex;gap:10px;align-items:center}.face{flex:none;width:40px;height:40px}#portrait .face{width:58px;height:58px}#portrait{display:flex}input{min-width:0}
 .play{width:min(100%,1050px)}.play article{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}#panel{text-align:left;padding:18px;font-size:15px}h3{margin:0 0 10px}.player{padding:5px 0;border-top:1px solid #ded6ca}.player span{flex:1;overflow-wrap:anywhere}.player b{white-space:nowrap;color:#592fae}#log{height:190px;overflow:auto;overflow-wrap:anywhere;background:white;border:2px solid;border-radius:12px;padding:10px}#log p{margin:0 0 8px}#chat{margin-top:18px}#chat button{width:auto}#chat input,#chat button{padding:10px}#clock{display:inline-block;background:#ffe15e;padding:6px 12px;border-radius:20px;font-weight:900;font-variant-numeric:tabular-nums;margin-left:12px}#clock.warn{background:#a61c42;color:white}
 @media(max-width:780px){.play article{grid-template-columns:100%}header{letter-spacing:1px}body{padding:12px}h2{font-size:25px}.tools{gap:6px}#app>svg{width:120px}}
-.mascot{width:clamp(100px,18vw,148px);background:none;border:none;border-radius:0;display:block;margin:auto}header .mascot{width:42px;margin:0}#audioBar{display:flex;justify-content:center;gap:10px;margin:0 0 16px}#audioBar button{margin:0;width:auto;padding:9px 14px;font-size:14px;background:#ffe15e}#audioBar button[aria-pressed=false]{background:#fffbef;text-decoration:line-through}#audioBar svg{width:18px;vertical-align:middle;margin-right:6px}#entry label{display:block;text-align:left;font-weight:700;margin-top:12px}.modes button{background:white;font-size:16px;padding:12px 4px}.modes button[aria-pressed=true]{background:#6743db;color:white}#hint{font-size:15px}#players{max-height:310px;overflow:auto}#room{letter-spacing:.15em}#error{margin-top:8px}button:focus-visible,input:focus-visible{outline:3px solid #1861ce;outline-offset:3px}</style><link rel="preload" href="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" as="script"><link rel="icon" href="gato.svg">
-<main><header><span class="row"><img class="mascot" src="gato.svg" alt="">GARTIC PIRATA</span><select hidden id="lang" aria-label="Language / Idioma" onchange="language(this.value)"><option value="0">English</option><option value="1">Português</option><option value="2">Español</option></select></header><div id="audioBar"><button id="music" onclick="toggleAudio(0)"></button><button id="sounds" onclick="toggleAudio(1)"></button></div><article><section><div id="app"></div><div role="alert" id="error"></div></section><section id="panel" hidden><h3 id="ranking"></h3><div id="players"></div><div id="chat"><h3>Chat</h3><div id="log" role="log"></div><form class="row" onsubmit="event.preventDefault();talk()"><input id="msg" maxlength="180" required autocomplete="off"><button id="send"></button></form></div></section></article><footer></footer></main>
+.mascot{width:clamp(100px,18vw,148px);background:none;border:none;border-radius:0;display:block;margin:auto}header .mascot{width:42px;margin:0}#audioBar{display:flex;justify-content:center;gap:10px;margin:0 0 16px}#audioBar button{margin:0;width:auto;padding:9px 14px;font-size:14px;background:#ffe15e}#audioBar button[aria-pressed=false]{background:#fffbef;text-decoration:line-through}#audioBar svg{width:18px;vertical-align:middle;margin-right:6px}#entry label{display:block;text-align:left;font-weight:700;margin-top:12px}.modes button{background:white;font-size:16px;padding:12px 4px}.modes button[aria-pressed=true]{background:#6743db;color:white}#hint{font-size:15px}#players{max-height:310px;overflow:auto}#room{letter-spacing:.15em}#error{margin-top:8px}button:focus-visible,input:focus-visible{outline:3px solid #1861ce;outline-offset:3px}
+header{flex-wrap:wrap;gap:8px;margin:0 0 16px}
+header>span{margin-right:auto}
+header #audioBar{margin:0;gap:8px}
+header #audioBar button{background:#fff9e9;box-shadow:0 2px #201a38;font-size:13px;padding:9px 12px}
+header #audioBar button[aria-pressed=false]{background:#e7defe}
+.play article{align-items:stretch}
+#panel:not([hidden]),#chat:not([hidden]){display:flex;flex-direction:column}
+#chat,#log{flex:1}
+#log{min-height:134px;flex-basis:0}
+#chat form{width:100%}
+#players{max-height:245px}
+#log:empty:before{content:attr(data-empty);color:#665e76}
+#app .intro{display:flex;align-items:center;justify-content:center;gap:14px}
+.intro .mascot{width:82px;margin:0}
+.intro h1{font-size:clamp(32px,6vw,49px);margin:0}
+#entry,.guide{max-width:442px;margin:auto}
+#entry .modes{padding:5px;border-radius:16px;background:#eae4fb;gap:4px}
+#entry .modes button{margin:0;padding:11px 4px;border:0;box-shadow:none;background:transparent;min-height:46px}
+#entry .modes button[aria-pressed=true]{background:#5633bf;color:white}
+#entry #hint{text-align:left;margin:10px 0;color:#554b69;font-size:15px}
+#portrait:empty{display:none}
+#entry #go{margin:12px 0}
+.guide{text-align:left;border-top:1px solid #d8cfe3;margin-top:6px}
+summary{cursor:pointer;padding:14px 0;font-weight:750;color:#522ca5}
+.guide li{margin-bottom:8px}
+.guide p,.guide li{font-size:16px;line-height:1.45}
+.waiting{max-width:500px;margin:auto}
+.waiting h2{font-size:clamp(25px,4vw,34px);margin:6px 0 10px}
+.waiting p{margin:8px 0 16px;font-size:16px}
+.invitation{padding:16px 20px;background:#eee8ff;border-radius:18px;margin:18px 0}
+.codeRow{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;margin:6px 0}
+.codeRow strong{letter-spacing:.09em;font-size:32px}
+.codeRow button{width:auto;background:white;box-shadow:none;margin:0;padding:10px;font-size:14px}
+#copied:not(:empty){margin-top:10px;font-weight:700}
+.waiting .notice{font-size:14px;color:#554b69;margin:18px 0}
+.roomNav{border-top:1px solid #d8cfe3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px}
+.roomNav .link,.roomNav a{color:#502f9a;font-size:15px;width:auto;padding:10px 0;font-weight:700;margin:0}
+.roomNav .link{color:#912041}
+@media(max-width:600px){
+header>span{font-size:11px;gap:5px!important}
+header .mascot{width:32px}
+header #audioBar button{padding:10px;font-size:0;min-height:42px}
+header #audioBar svg{margin:0;width:20px}
+header select{font-size:12px;padding:8px 3px;max-width:96px}
+.intro .mascot{width:54px}
+#app .intro{gap:6px}
+#entry .modes button{font-size:14px}
+.invitation{padding:12px}
+.codeRow{gap:6px}
+.codeRow strong{font-size:25px}
+#log{min-height:180px}
+}
+</style><link rel="preload" href="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" as="script"><link rel="icon" href="gato.svg">
+<main><header><span class="row"><img class="mascot" src="gato.svg" alt="">GARTIC PIRATA</span><select hidden id="lang" aria-label="Language / Idioma" onchange="language(this.value)"><option value="0">English</option><option value="1">Português</option><option value="2">Español</option></select><div id="audioBar"><button id="music" onclick="toggleAudio(0)"></button><button id="sounds" onclick="toggleAudio(1)"></button></div></header><article><section><div id="app"></div><div role="alert" id="error"></div></section><section id="panel" hidden><h3 id="ranking"></h3><div id="players"></div><div id="chat"><h3>Chat</h3><div id="log" role="log"></div><form class="row" onsubmit="event.preventDefault();talk()"><input id="msg" maxlength="180" required autocomplete="off"><button id="send"></button></form></div></section></article><footer></footer></main>
 <script>
 const $=s=>document.querySelector(s),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),show=s=>{$('#app').innerHTML=s;fail('')},fail=t=>$('#error').textContent=t
 const btn=(label,fn,c='')=>'<button type="button" class="'+c+'" onclick="'+fn+'">'+label+'</button>'
@@ -21,7 +74,7 @@ function audioLabels(){
  const icons=['M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14']
  ;['#music','#sounds'].forEach((selector,i)=>{
   const el=$(selector)
-  el.ariaPressed=String(enabled[i])
+  el.title=labels[i];el.ariaLabel=labels[i];el.ariaPressed=String(enabled[i])
   el.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="'+icons[i]+(enabled[i]?'':'M2 2L22 22')+'"/></svg>'+labels[i]
  })
 }
@@ -119,22 +172,26 @@ function portrait(){
 }
 let names=[],books=[],round=-1,local=false,me=0,links=[],peer,server,code='',album=0
 const invite=location.hash.slice(1).toUpperCase()
-function home(){show(`<img class="mascot" src="gato.svg" alt="">
-<h1>Gartic Pirata</h1>
-<p>${t('Write a scene. Draw someone else’s idea in 90 seconds. Then guess the original scene from a drawing.','Escreva uma cena. Desenhe a ideia de outra pessoa em 90 segundos. Depois, adivinhe a cena original pelo desenho.','Escribe una escena. Dibuja la idea de otra persona en 90 segundos. Luego adivina la escena original a partir de un dibujo.')}</p>
-<p>${t('Exact guess? 100 points. Shared words earn up to 80. Highest total wins.','Acertou a frase? 100 pontos. Palavras em comum valem até 80. Vence quem somar mais pontos.','¿Acertaste la frase? 100 puntos. Las palabras en común valen hasta 80. Gana quien sume más puntos.')}</p>
+function home(){show(`<div class="intro"><img class="mascot" src="gato.svg" alt=""><h1>Gartic Pirata</h1></div>
+<p>${t('Take turns drawing and guessing with friends.','Desenhe e adivinhe com seus amigos.','Dibuja y adivina con tus amigos.')}</p>
 <form id="entry" onsubmit="event.preventDefault();connect()">
-<div class="row modes">
-${btn(t('Create room','Criar sala','Crear sala'),'mode(false)')}
-${btn(t('Join room','Entrar na sala','Unirme a una sala'),'mode(true)')}
+<div class="row modes" role="group" aria-label="${t('Choose how to play','Como você quer jogar?','¿Cómo quieres jugar?')}">
+${btn(t('New room','Nova sala','Nueva sala'),'mode(false)')}
+${btn(t('I have a code','Tenho um código','Tengo un código'),'mode(true)')}
 </div>
-<label for="nick">${t('Nickname','Seu apelido','Tu apodo')}</label>
-<div class="row"><div id="portrait"></div><input id="nick" oninput="portrait()" autocomplete="nickname" required maxlength="18"></div>
+<p id="hint"></p><label for="nick">${t('Nickname','Seu apelido','Tu apodo')}</label>
+<div class="row"><div id="portrait"></div><input id="nick" aria-describedby="hint" placeholder="${t('E.g. Lou','Ex. Lou','Ej. Lou')}" oninput="portrait()" autocomplete="nickname" required maxlength="18"></div>
 <div id="joinFields"><label for="room">${t('Room code or invite link','Código da sala ou link de convite','Código o enlace de invitación')}</label>
 <input id="room" placeholder="ABC123" autocapitalize="characters" spellcheck="false" value="${/^[A-Z0-9]{6}$/.test(invite)?invite:''}" oninput="this.value=readCode(this.value)">
 </div>
-<p id="hint"></p><button id="go"></button>
-${btn(t('Share one device (3–8)','Jogar no mesmo aparelho (3 a 8)','Un dispositivo (3 a 8)'),'setup()','link')}</form>`);mode(joining)}
+<button id="go"></button>
+${btn(t('Share one device (3–8)','Jogar no mesmo aparelho (3 a 8)','Un dispositivo (3 a 8)'),'setup()','link')}</form>
+<details class="guide"><summary>${t('How to play and score','Como jogar e ganhar pontos','Cómo jugar y sumar puntos')}</summary>
+<ol><li>${t('Write a scene, like a cat on the moon.','Escreva uma cena, como um gato na Lua.','Escribe una escena, como un gato en la Luna.')}</li>
+<li>${t('Draw another player’s idea in 90 seconds.','Desenhe a ideia de outra pessoa em 90 segundos.','Dibuja la idea de otra persona en 90 segundos.')}</li>
+<li>${t('Look at a drawing and guess the original sentence.','Veja um desenho e tente adivinhar a frase original.','Mira un dibujo e intenta adivinar la frase original.')}</li></ol>
+<p>${t('Exact guess? 100 points. Shared words earn up to 80. Highest total wins.','Acertou a frase? 100 pontos. Palavras em comum valem até 80. Vence quem somar mais pontos.','¿Acertaste la frase? 100 puntos. Las palabras en común valen hasta 80. Gana quien sume más puntos.')}</p>
+</details>`);mode(joining)}
 let joining=!!invite,waiting=false,watch,refresh,previousNick='',previousCode=''
 function readCode(raw){return raw.split('#').pop().replace(/[\s-]/g,'').toUpperCase()}
 function mode(join){
@@ -144,7 +201,7 @@ function mode(join){
  const buttons=$('.modes')?.children
  if(buttons?.length===2){buttons[0].ariaPressed=String(!join);buttons[1].ariaPressed=String(join)}
  $('#go').textContent=join?t('Enter room','Entrar na sala','Entrar en la sala'):t('Create my room','Criar minha sala','Crear mi sala')
- $('#hint').textContent=join?t('Use the 6 characters from your invite.','Use os 6 caracteres do convite.','Usa los 6 caracteres de la invitación.'):t('You’ll get a code and link to invite friends.','Você vai receber um código e um link para convidar o grupo.','Recibirás un código y un enlace para invitar al grupo.')
+ $('#hint').textContent=join?t('Use the 6 characters from your invite.','Cole o link ou digite o código de 6 caracteres.','Usa los 6 caracteres de la invitación.'):t('You’ll get a code and link to invite friends.','Crie a sala e compartilhe o convite com seus amigos.','Recibirás un código y un enlace para invitar al grupo.')
 }
 function retry(reason){
  waiting=false;clearTimeout(watch);clearTimeout(refresh)
@@ -265,17 +322,18 @@ function accept(i,m,timeout=false){
  b.push({name:names[i],value:v,points})
  if(books.every(x=>x.length>round)){round++;next()}else if(local){me++;cover()}
 }
-function panel(){
+function panel(waitingRoom=false){
  $('#lang').hidden=true
  $('main').className='play'
  $('#panel').hidden=false
  $('#chat').hidden=local
- $('#ranking').textContent=t('Leaderboard','Ranking','Clasificación')+' · '+names.length+(local?'/8':'/40')
+ $('#log').dataset && ($('#log').dataset.empty=t('Say hello to the group.','Dê um oi para o grupo.','Saluda al grupo.'))
+ $('#ranking').textContent=(waitingRoom?t('Players','Participantes','Participantes'):t('Leaderboard','Ranking','Clasificación'))+' · '+names.length+(local?'/8':'/40')
  $('#msg').placeholder=t('Message','Mensagem','Mensaje')
  $('#msg').ariaLabel=$('#msg').placeholder
  $('#send').textContent=t('Send','Enviar','Enviar')
  const order=names.map((_,i)=>i).sort((a,b)=>scores[b]-scores[a])
- $('#players').innerHTML=order.map(i=>'<div class="row player">'+(1+scores.filter(s=>s>scores[i]).length)+avatar(faces[i])+'<span>'+esc(names[i])+'</span><b>'+scores[i]+' pts</b></div>').join('')
+ $('#players').innerHTML=order.map(i=>'<div class="row player">'+(waitingRoom?'':1+scores.filter(s=>s>scores[i]).length)+avatar(faces[i])+'<span>'+esc(names[i])+'</span>'+(waitingRoom?(i===0?'<b>'+t('Host','Criou a sala','Anfitrión')+'</b>':''):'<b>'+scores[i]+' pts</b>')+'</div>').join('')
 }
 function talk(){
  const text=$('#msg').value.trim()
@@ -295,19 +353,38 @@ function message(m){cue([79]);
 }
 function valid(v){return v.length<500000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)}
 function photo(v){if(!v)return t("No drawing received","Desenho não recebido","Dibujo no recibido");return valid(v)?'<img alt="'+t('Previous drawing','Desenho anterior','Dibujo anterior')+'"  src="'+v+'">':''}
+function waitingView(m){
+ const ready=names.length>=3,guest=m.i!==0
+ const title=guest?t('You’re in!','Você entrou na sala!','¡Ya estás en la sala!'):ready?t('Ready to play?','Vamos jogar?','¿Empezamos?'):t('Invite your friends','Convide seus amigos','Invita a tus amigos')
+ const status=names.length===40?t('Room full. The host can start.','Sala cheia. Quem criou a sala já pode iniciar o jogo.','Sala llena. El anfitrión ya puede empezar.'):names.length===1?t('Invite at least 2 friends to start.','Convide pelo menos 2 pessoas para começar.','Invita al menos a 2 personas para empezar.'):!ready?t('One more player needed.','Falta uma pessoa para começar.','Falta una persona para empezar.'):guest?t('The host will start the game.','Aguarde quem criou a sala iniciar o jogo.','Espera a que el anfitrión inicie el juego.'):t('Start now or invite more friends.','Você já pode começar ou convidar mais pessoas.','Ya puedes empezar o invitar a más personas.')
+ const previous=document.activeElement?.id
+ show(`<div class="waiting">
+ <h2>${title}</h2><p role="status">${status}</p>
+ ${ready&&!guest?'<button id="begin" onclick="start()">'+t('Start game','Iniciar jogo','Iniciar partida')+'</button>':''}
+ <div class="invitation">
+ <small>${t('ROOM CODE','CÓDIGO DA SALA','CÓDIGO DE SALA')}</small>
+ <div class="codeRow"><strong>${esc(m.code)}</strong><button id="copyCode" onclick="copyLink(true)">${t('Copy code','Copiar código','Copiar código')}</button></div>
+ <button id="copyInvite" class="${ready||guest?'alt':''}" onclick="copyLink()">${t('Copy invite link','Copiar link de convite','Copiar enlace de invitación')}</button>
+ <div role="status" id="copied"></div>
+ </div>
+ <p class="notice">${guest?t('Keep this tab open to stay in the room.','Mantenha esta aba aberta para continuar na sala.','Mantén esta pestaña abierta para seguir en la sala.'):t('Keep this tab open. Closing it ends the room for everyone.','Mantenha esta aba aberta. Se você fechar, a sala será encerrada para todos.','Mantén esta pestaña abierta. Si la cierras, la sala se cierra para todos.')}</p>
+ <nav class="roomNav"><a href="./" target="_blank" rel="noopener">${t('New room in another tab','Criar sala em outra aba','Crear sala en otra pestaña')}</a>${exit}</nav>
+ </div>`)
+ if(['copyCode','copyInvite','begin'].includes(previous))$('#'+previous)?.focus({preventScroll:true})
+}
 function render(m){
 if(m.type==='story'){if(round!==rounds())return;books[m.album]=m.book;if(album===m.album)gallery();return}
 if(m.type==='chat')return message(m)
 clearInterval(tick)
-if(m.type==='lobby'){round=-1;books=[];album=0;names=m.names;faces=m.faces;scores=names.map(()=>0);code=m.code;panel()}
+if(m.type==='lobby'){round=-1;books=[];album=0;names=m.names;faces=m.faces;scores=names.map(()=>0);code=m.code;panel(true)}
 if(m.type==='task'||m.type==='end'){scores=m.scores;panel()}
 
 if(m.type==='lost')return lost()
 if(m.type==='reject')return show('<p>'+t("Room full, game started or name taken.", "Sala cheia, partida iniciada ou apelido em uso.", "Sala llena, partida iniciada o apodo en uso.")+'</p>'+exit)
-if(m.type==='lobby')return show('<small>'+t("ROOM CODE", "CÓDIGO DA SALA", "CÓDIGO DE SALA")+'</small><h2>'+esc(m.code)+'</h2>'+btn(t('Copy invite link','Copiar link de convite','Copiar enlace'),'copyLink()','alt')+btn(t('Copy code','Copiar código','Copiar código'),'copyLink(true)','link')+'<div role="status" id="copied"></div>'+'<p>'+names.length+'/40'+(names.length>=3?' · '+rounds()+' '+t('rounds','rodadas','rondas'):'')+'</p><p>'+t("Keep this tab open during the game.", "Mantenham esta aba aberta durante o jogo.", "Mantén esta pestaña abierta durante el juego.")+'</p>'+(m.i?t("Waiting for the host…", "Aguardando quem criou a sala…", "Esperando al anfitrión…"):m.names.length>=3?btn(t("Start game", "Começar partida", "Iniciar partida"),'start()'):t("Players needed · ", "Faltam ", "Jugadores pendientes · ")+(3-m.names.length)+t("", " pessoas.", " "))+exit+'<a href="./" target="_blank" rel="noopener">'+t('Create another room in a new tab','Criar outra sala em nova aba','Crear otra sala en otra pestaña')+'</a>')
+if(m.type==='lobby')return waitingView(m)
 if(m.type==='task'){round=m.r;task(round,m.n,m.prev)}
 if(m.type==='end'){books=m.books;names=m.names;books.length=names.length;round=rounds();album=0;gallery()}}
-async function copyLink(only=false){let url=only?code:location.href.split('#')[0]+'#'+code;try{await navigator.clipboard.writeText(url);$('#copied').textContent=t('Copied!', 'Copiado!', '¡Copiado!')}catch{prompt(t("Copy the invite", "Copie o convite", "Copia la invitación"),url)}}
+async function copyLink(only=false){let url=only?code:location.href.split('#')[0]+'#'+code;try{await navigator.clipboard.writeText(url);if($('#copied'))$('#copied').textContent=only?t('Code copied!','Código copiado!','¡Código copiado!'):t('Link copied! Send it to your friends.','Link copiado! Envie para seus amigos.','¡Enlace copiado! Compártelo con tus amigos.')}catch{prompt(t("Copy the invite", "Copie o convite", "Copia la invitación"),url)}}
 function submitTurn(value){clearInterval(tick);if(!value.trim())return fail(t("Write a sentence first.", "Escreva uma frase primeiro.", "Escribe una frase primero."));let m={r:round,value};cue([72,76]);if(!local)show('<h2>'+t("Sent!", "Enviado!", "¡Enviado!")+'</h2>'+t('Waiting for everyone…','Aguardando o grupo…','Esperando al grupo…'));server?server.send(m):accept(me,m)}
 function task(r,n,prev){cue([64,69]);let title='<small>'+t('ROUND ','RODADA ','RONDA ')+(r+1)+' / '+n+'</small>'
 if(r%2===0)return show(title+'<h2>'+(r?t("What do you see?", "O que você vê?", "¿Qué ves?"):t("Imagine a scene", "Invente uma cena", "Imagina una escena"))+'</h2>'+(r?photo(prev):'<p>'+t("How about a cat selling ice cream on the moon?", "Que tal um gato vendendo sorvete na Lua?", "¿Qué tal un gato vendiendo helados en la Luna?")+'</p>')+'<form onsubmit="event.preventDefault();submitTurn(document.querySelector(\'#phrase\').value)"><input id="phrase" required maxlength="120" aria-label="'+t("Sentence", "Frase", "Frase")+'" placeholder="'+t("Write your sentence", "Escreva sua frase", "Escribe tu frase")+'"><button>'+t("Pass it on", "Passar adiante", "Pasar al siguiente")+'</button></form>')
