@@ -296,10 +296,10 @@ function message(m){cue([79]);
 function valid(v){return v.length<500000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)}
 function photo(v){if(!v)return t("No drawing received","Desenho não recebido","Dibujo no recibido");return valid(v)?'<img alt="'+t('Previous drawing','Desenho anterior','Dibujo anterior')+'"  src="'+v+'">':''}
 function render(m){
-if(m.type==='story'){books[m.album]=m.book;if(album===m.album)gallery();return}
+if(m.type==='story'){if(round!==rounds())return;books[m.album]=m.book;if(album===m.album)gallery();return}
 if(m.type==='chat')return message(m)
 clearInterval(tick)
-if(m.type==='lobby'){names=m.names;faces=m.faces;scores=names.map(()=>0);code=m.code;panel()}
+if(m.type==='lobby'){round=-1;books=[];album=0;names=m.names;faces=m.faces;scores=names.map(()=>0);code=m.code;panel()}
 if(m.type==='task'||m.type==='end'){scores=m.scores;panel()}
 
 if(m.type==='lost')return lost()
@@ -335,7 +335,35 @@ c.onpointerdown=e=>{if(active)return;c.setPointerCapture(e.pointerId);active=tru
 c.onpointermove=e=>{if(active&&c.hasPointerCapture(e.pointerId)){g.lineTo(...point(e));g.stroke()}}
 c.onlostpointercapture=()=>active=false
 sendArt=auto=>auto||history.length?submitTurn(c.toDataURL('image/jpeg',.78)):fail(t("Draw something first.", "Faça um desenho antes de enviar.", "Dibuja algo primero."))}
-function gallery(){if(!books[album]){server.send({type:'story',album});return show('<p role="status">'+t('Loading story…','Carregando história…','Cargando historia…')+'</p>'+btn(t('Retry','Tentar de novo','Reintentar'),'gallery()')+exit)}if(!album)cue([60,64,67,72]);panel();show('<small id="gallery">'+t('STORY ','HISTÓRIA ','HISTORIA ')+(album+1)+' / '+books.length+'</small><h2>'+t("Here’s the twist!", "Deu nisso!", "¡Así quedó!")+'</h2>'+books[album].map((a,i)=>'<aside><small>'+esc(a.name)+(i&&i%2===0?' +'+a.points+' pts':'')+'</small>'+(i%2?photo(a.value):'<p>'+esc(a.value)+'</p>')+'</aside>').join('')+btn(album===books.length-1?t("Replay stories", "Rever histórias", "Revisar historias"):t("Next story", "Próxima história", "Siguiente historia"),'album=(album+1)%books.length;gallery()')+(local?btn(t("Play again", "Jogar de novo", "Jugar otra vez"),'start()','alt'): '')+exit);scrollTo(0,0)}
+function newGame(){
+ if(server||round!==rounds())return
+ clearInterval(tick)
+ clearTimeout(deadline)
+ album=0
+ books=[]
+ round=-1
+ if(!local){
+  for(let i=links.length-1;i>=0;i--){
+   if(links[i]&&links[i].open!==false)continue
+   links.splice(i,1)
+   names.splice(i+1,1)
+   faces.splice(i+1,1)
+  }
+  clearTimeout(refresh)
+  refresh=null
+  lobby()
+  if(names.length<3){
+   if(peer?.disconnected&&!peer.destroyed)peer.reconnect()
+   return
+  }
+ }
+ start()
+}
+function replayControl(){
+ if(server)return '<p role="status">'+t('The host can start a new game here.','Quem criou a sala pode iniciar outro jogo aqui.','Quien creó la sala puede iniciar otro juego aquí.')+'</p>'
+ return btn(t('Start new game','Iniciar novo jogo','Iniciar nuevo juego'),'newGame()','alt')+'<small>'+t('Scores reset. With fewer than 3 players, the room reopens for invites.','A pontuação volta a zero. Com menos de 3 jogadores, a sala reabre para convites.','Los puntos vuelven a cero. Con menos de 3 jugadores, la sala se abre para invitaciones.')+'</small>'
+}
+function gallery(){if(!books[album]){server.send({type:'story',album});return show('<p role="status">'+t('Loading story…','Carregando história…','Cargando historia…')+'</p>'+btn(t('Retry','Tentar de novo','Reintentar'),'gallery()')+exit)}if(!album)cue([60,64,67,72]);panel();show('<small id="gallery">'+t('STORY ','HISTÓRIA ','HISTORIA ')+(album+1)+' / '+books.length+'</small><h2>'+t("Here’s the twist!", "Deu nisso!", "¡Así quedó!")+'</h2>'+books[album].map((a,i)=>'<aside><small>'+esc(a.name)+(i&&i%2===0?' +'+a.points+' pts':'')+'</small>'+(i%2?photo(a.value):'<p>'+esc(a.value)+'</p>')+'</aside>').join('')+btn(album===books.length-1?t("Replay stories", "Rever histórias", "Revisar historias"):t("Next story", "Próxima história", "Siguiente historia"),'album=(album+1)%books.length;gallery()')+replayControl()+exit);scrollTo(0,0)}
 show(`<img class="mascot" src="gato.svg" alt=""><h1>Gartic Pirata</h1><p>Choose your language<br>Escolha seu idioma<br>Elige tu idioma</p><form>${btn('English','choose(0)')}${btn('Português','choose(1)','alt')}${btn('Español','choose(2)','alt')}</form>`)
 $('#app button').focus()
 function choose(i){startAudio();cue([67,72]);$('#lang').hidden=false;$('#lang').value=i;language(i)}
