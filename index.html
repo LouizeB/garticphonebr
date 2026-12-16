@@ -71,10 +71,40 @@ header #audioBar button{min-width:42px}
 .codeRow strong{font-size:25px}
 #log{min-height:180px}
 }
+
+.sr,.skip:not(:focus){position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.skip:focus{position:fixed;top:10px;left:10px;padding:14px;z-index:20;background:white;color:#201a38}
+:focus-visible{outline:3px solid #201a38!important;outline-offset:3px!important;box-shadow:0 0 0 3px white,0 0 0 7px #ffcb24!important}
+:focus{scroll-margin:18px}
+#app :is(h1,h2):focus{border-radius:6px}
+.pad{position:relative}
+.pad canvas{display:block}
+#cursor{pointer-events:none;position:absolute;display:none;width:18px;height:18px;border:3px solid #111;border-radius:50%;box-shadow:0 0 0 2px white;transform:translate(-50%,-50%);top:50%;left:50%}
+canvas:focus+#cursor{display:block}
+#cursor.down{background:#ffcf00;border-radius:2px}
+.tools .dot{width:36px;height:36px;position:relative}
+.dot[aria-pressed=true]:after{content:"";position:absolute;inset:8px;background:#201a38;border:3px solid white;box-shadow:0 0 0 1px #201a38;border-radius:50%}
+.tools input{height:38px;padding:0}
+#keyHelp,.description{font-size:15px;line-height:1.45;text-align:left}
+.description{display:block;font-weight:700}
+textarea{display:block;width:100%;background:white;font:inherit;color:#201a38;border:2px solid;border-radius:12px;padding:10px;resize:vertical;margin:6px 0}
+#app img:not(.mascot){max-height:52vh;object-fit:contain}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}button:hover,button:active{transform:none}}
+@media(forced-colors:active){:focus-visible{outline-color:Highlight!important}.dot{forced-color-adjust:none}}
 </style><link rel="preload" href="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" as="script"><link rel="icon" href="gato.svg">
-<main><header><span class="row"><img class="mascot" src="gato.svg" alt="">GARTIC PIRATA</span><select hidden id="lang" aria-label="Language / Idioma" onchange="language(this.value)"><option value="0">English</option><option value="1">Português</option><option value="2">Español</option></select><div id="audioBar"><button id="music" onclick="toggleAudio(0)"></button><button id="sounds" onclick="toggleAudio(1)"></button></div></header><article><section><div id="app"></div><div role="alert" id="error"></div></section><section id="panel" hidden><h3 id="ranking"></h3><div id="players"></div><div id="chat"><h3>Chat</h3><div id="log" role="log"></div><form class="row" onsubmit="event.preventDefault();talk()"><input id="msg" maxlength="180" required autocomplete="off"><button id="send"></button></form></div></section></article><footer></footer></main>
+<main><a class="skip" href="#app">Skip to game</a><div class="sr" role="status" aria-atomic="true" id="announce"></div><header><span class="row"><img class="mascot" src="gato.svg" alt="">GARTIC PIRATA</span><select hidden id="lang" aria-label="Language / Idioma" onchange="language(this.value)"><option value="0">English</option><option value="1">Português</option><option value="2">Español</option></select><div id="audioBar"><button id="music" onclick="toggleAudio(0)"></button><button id="sounds" onclick="toggleAudio(1)"></button></div></header><article><section><div id="app" tabindex="-1"></div><div role="alert" id="error"></div></section><section id="panel" aria-labelledby="ranking" hidden><h3 id="ranking"></h3><div id="players" tabindex="0" role="list" aria-labelledby="ranking"></div><div id="chat"><h3>Chat</h3><div id="log" tabindex="0" aria-label="Chat" role="log" aria-live="polite" aria-relevant="additions"></div><form class="row" onsubmit="event.preventDefault();talk()"><input id="msg" maxlength="180" required autocomplete="off"><button id="send"></button></form></div></section></article><footer></footer></main>
 <script>
-const $=s=>document.querySelector(s),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),show=s=>{$('#app').innerHTML=s;fail('')},fail=t=>$('#error').textContent=t
+const $=s=>document.querySelector(s),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),show=s=>{
+ const app=$('#app'),keep=app.querySelector?.('.waiting')&&s.includes('class="waiting"')
+ app.innerHTML=s;fail('')
+ if(!keep&&app.querySelector){
+  const dest=app.querySelector('h1,h2')||app
+  dest.tabIndex=-1
+  const roundLabel=app.querySelector('small:first-child')
+  if(roundLabel&&roundLabel.parentNode===app){roundLabel.id=roundLabel.id||'step';dest.setAttribute('aria-describedby',roundLabel.id)}
+  dest.focus()
+ }
+},fail=t=>$('#error').textContent=t
 const btn=(label,fn,c='')=>'<button type="button" class="'+c+'" onclick="'+fn+'">'+label+'</button>'
 let lang=0,exit='',faces=[],scores=[],face=-1,tick,deadline
 const t=(en,pt,es)=>[en,pt,es][lang]
@@ -162,6 +192,7 @@ function syncMusic(){
 audioLabels()
 function language(i){
  lang=+i;audioLabels()
+ $('.skip').textContent=t('Skip to game','Pular para o jogo','Ir al juego')
  document.documentElement.lang=['en','pt-BR','es'][lang]
  exit=btn(t('Leave','Sair','Salir'),'location.href=location.pathname','link')
  $('footer').textContent=t('2–40 players • No sign-up','2 a 40 jogadores • Sem cadastro','2 a 40 jugadores • Sin registro')
@@ -330,9 +361,9 @@ function next(){
  }
  if(round===rounds())return broadcast(i=>({type:'end',books:i&&names.length>8?[books[0]]:books,names,scores,faces}))
 if(local)return cover()
-broadcast(i=>({type:'task',scores,r:round,n:rounds(),prev:round===0?undefined:books[index(i)][round-1]?.value||books[index(i)][round%2?0:round-3]?.value||''}))
+broadcast(i=>({type:'task',description:books[index(i)][round-1]?.description,scores,r:round,n:rounds(),prev:round===0?undefined:books[index(i)][round-1]?.description?books[index(i)][round-1].value:books[index(i)][round-1]?.value||books[index(i)][round%2?0:round-3]?.value||''}))
 links.forEach((c,i)=>{if(!c)accept(i+1,{r:round,value:''},true)})}
-function cover(){panel();show('<small>'+t('ROUND ','RODADA ','RONDA ')+(names.length===2?round:round+1)+' / '+(names.length===2?2:rounds())+'</small><h2>'+t('Next player · ','Vez de ','Turno de ')+esc(names[me])+'</h2><p>'+t("Pass the device and keep your screen hidden.", "Entregue o aparelho e esconda a tela dos demais.", "Pasa el dispositivo y oculta la pantalla.")+'</p>'+btn(t("Reveal my task", "Ver minha tarefa", "Ver mi tarea"),'task(round,rounds(),books[index(me)][round-1]?.value)'))}
+function cover(){panel();show('<small>'+t('ROUND ','RODADA ','RONDA ')+(names.length===2?round:round+1)+' / '+(names.length===2?2:rounds())+'</small><h2>'+t('Next player · ','Vez de ','Turno de ')+esc(names[me])+'</h2><p>'+t("Pass the device and keep your screen hidden.", "Entregue o aparelho e esconda a tela dos demais.", "Pasa el dispositivo y oculta la pantalla.")+'</p>'+btn(t("Reveal my task", "Ver minha tarefa", "Ver mi tarea"),'task(round,rounds(),books[index(me)][round-1]?.value,books[index(me)][round-1]?.description)'))}
 
 function score(a,b){
  const normalize=x=>x.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+/gu)||[]
@@ -350,7 +381,7 @@ function accept(i,m,timeout=false){
  if(b.length!==round||(!timeout&&(!v.trim()||(round%2?!valid(v):v.length>120))))return
  let points=round>0&&round%2===0?Math.max(...(b[0].prompts||[b[0].value]).map(prompt=>score(prompt,v))):0
  scores[i]+=points
- b.push({name:names[i],value:v,points})
+ b.push({name:names[i],value:m.textOnly&&round%2?'':v,points,description:round%2&&typeof m.description==='string'?m.description.trim().slice(0,240):''})
  if(books.every(x=>x.length>round)){round++;next()}else if(local){me++;cover()}
 }
 function panel(waitingRoom=false){
@@ -364,7 +395,7 @@ function panel(waitingRoom=false){
  $('#msg').ariaLabel=$('#msg').placeholder
  $('#send').textContent=t('Send','Enviar','Enviar')
  const order=names.map((_,i)=>i).sort((a,b)=>scores[b]-scores[a])
- $('#players').innerHTML=order.map(i=>'<div class="row player">'+(waitingRoom?'':1+scores.filter(s=>s>scores[i]).length)+avatar(faces[i])+'<span>'+esc(names[i])+'</span>'+(waitingRoom?(i===0?'<b>'+t('Host','Criou a sala','Anfitrión')+'</b>':''):'<b>'+scores[i]+' pts</b>')+'</div>').join('')
+ $('#players').innerHTML=order.map(i=>'<div class="row player" role="listitem">'+(waitingRoom?'':1+scores.filter(s=>s>scores[i]).length)+avatar(faces[i])+'<span>'+esc(names[i])+'</span>'+(waitingRoom?(i===0?'<b>'+t('Host','Criou a sala','Anfitrión')+'</b>':''):'<b>'+scores[i]+' pts</b>')+'</div>').join('')
 }
 function talk(){
  const text=$('#msg').value.trim()
@@ -383,12 +414,16 @@ function message(m){cue([79]);
  log.scrollTop=log.scrollHeight
 }
 function valid(v){return v.length<500000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)}
-function photo(v){if(!v)return t("No drawing received","Desenho não recebido","Dibujo no recibido");return valid(v)?'<img alt="'+t('Previous drawing','Desenho anterior','Dibujo anterior')+'"  src="'+v+'">':''}
+function photo(v,description='',artist=''){
+ const fallback=artist?t('Drawing by ','Desenho de ','Dibujo de ')+artist:t('Drawing from the previous round','Desenho da rodada anterior','Dibujo de la ronda anterior')
+ const alt=description||fallback+' — '+t('No description provided','Sem descrição do autor','Sin descripción del autor')
+ if(!v&&description)return '<p>'+esc(description)+'</p>';if(!v)return t("No drawing received","Desenho não recebido","Dibujo no recibido");return valid(v)?'<img alt="'+esc(alt).replaceAll('"','&quot;')+'"  src="'+v+'">'+(description?'<details><summary>'+t('Read description','Ler descrição','Leer descripción')+'</summary><p>'+esc(description)+'</p></details>':''):''}
 function waitingView(m){
  const ready=names.length>=2,guest=m.i!==0
  const title=guest?t('You’re in!','Você entrou na sala!','¡Ya estás en la sala!'):ready?t('Ready to play?','Vamos jogar?','¿Empezamos?'):t('Invite your friends','Convide seus amigos','Invita a tus amigos')
  const status=names.length===40?t('Room full. The host can start.','Sala cheia. Quem criou a sala já pode iniciar o jogo.','Sala llena. El anfitrión ya puede empezar.'):!ready?t('One more player needed.','Falta uma pessoa para começar.','Falta una persona para empezar.'):guest?t('The host will start the game.','Aguarde quem criou a sala iniciar o jogo.','Espera a que el anfitrión inicie el juego.'):t('Start now or invite more friends.','Você já pode começar ou convidar mais pessoas.','Ya puedes empezar o invitar a más personas.')
  const previous=document.activeElement?.id
+ $('#announce').textContent=names.length+t(' players. ',' participantes. ',' participantes. ')+status
  show(`<div class="waiting">
  <h2>${title}</h2><p role="status">${status}</p>
  ${names.length===2?'<p>'+t('In pairs, each player draws a random scene and guesses the other drawing.','Em dupla, cada pessoa desenha uma cena sorteada e tenta adivinhar o desenho da outra.','En pareja, cada persona dibuja una escena al azar y adivina el otro dibujo.')+'</p>':''}
@@ -414,19 +449,20 @@ if(m.type==='task'||m.type==='end'){scores=m.scores;panel()}
 if(m.type==='lost')return lost()
 if(m.type==='reject')return show('<p>'+t("Room full, game started or name taken.", "Sala cheia, partida iniciada ou apelido em uso.", "Sala llena, partida iniciada o apodo en uso.")+'</p>'+exit)
 if(m.type==='lobby')return waitingView(m)
-if(m.type==='task'){round=m.r;task(round,m.n,m.prev)}
+if(m.type==='task'){round=m.r;task(round,m.n,m.prev,m.description)}
 if(m.type==='end'){books=m.books;names=m.names;books.length=names.length;round=rounds();album=0;gallery()}}
 async function copyLink(only=false){let url=only?code:location.href.split('#')[0]+'#'+code;try{await navigator.clipboard.writeText(url);if($('#copied'))$('#copied').textContent=only?t('Code copied!','Código copiado!','¡Código copiado!'):t('Link copied! Send it to your friends.','Link copiado! Envie para seus amigos.','¡Enlace copiado! Compártelo con tus amigos.')}catch{prompt(t("Copy the invite", "Copie o convite", "Copia la invitación"),url)}}
-function submitTurn(value){clearInterval(tick);if(!value.trim())return fail(t("Write a sentence first.", "Escreva uma frase primeiro.", "Escribe una frase primero."));let m={r:round,value};cue([72,76]);if(!local)show('<h2>'+t("Sent!", "Enviado!", "¡Enviado!")+'</h2>'+t('Waiting for everyone…','Aguardando o grupo…','Esperando al grupo…'));server?server.send(m):accept(me,m)}
-function task(r,n,prev){cue([64,69]);let title='<small>'+t('ROUND ','RODADA ','RONDA ')+(names.length===2?r:r+1)+' / '+(names.length===2?2:n)+'</small>'
-if(r%2===0)return show(title+'<h2>'+(r?t("What do you see?", "O que você vê?", "¿Qué ves?"):t("Imagine a scene", "Invente uma cena", "Imagina una escena"))+'</h2>'+(r?photo(prev):'<p>'+t("How about a cat selling ice cream on the moon?", "Que tal um gato vendendo sorvete na Lua?", "¿Qué tal un gato vendiendo helados en la Luna?")+'</p>')+'<form onsubmit="event.preventDefault();submitTurn(document.querySelector(\'#phrase\').value)"><input id="phrase" required maxlength="120" aria-label="'+t("Sentence", "Frase", "Frase")+'" placeholder="'+t("Write your sentence", "Escreva sua frase", "Escribe tu frase")+'"><button>'+t("Pass it on", "Passar adiante", "Pasar al siguiente")+'</button></form>')
-show(title+'<span id="clock" role="timer">1:30</span><h2>'+t("Draw this scene", "Desenhe a frase", "Dibuja la escena")+'</h2><p>'+esc(prev)+'</p><canvas width="800" height="480" aria-label="'+t("Drawing area", "Área de desenho", "Área de dibujo")+'"></canvas><div class="tools"></div>'+btn(t("Pass it on", "Passar adiante", "Pasar al siguiente"),'sendArt()'))
+function submitTurn(value,textOnly=false){clearInterval(tick);if(!value.trim())return fail(t("Write a sentence first.", "Escreva uma frase primeiro.", "Escribe una frase primero."));let m={r:round,value,textOnly,description:round%2?$('#description')?.value:''};cue([72,76]);if(!local)show('<h2>'+t("Sent!", "Enviado!", "¡Enviado!")+'</h2>'+t('Waiting for everyone…','Aguardando o grupo…','Esperando al grupo…'));server?server.send(m):accept(me,m)}
+function task(r,n,prev,description){cue([64,69]);let title='<small>'+t('ROUND ','RODADA ','RONDA ')+(names.length===2?r:r+1)+' / '+(names.length===2?2:n)+'</small>'
+if(r%2===0)return show(title+'<h2>'+(r?t("What do you see?", "O que você vê?", "¿Qué ves?"):t("Imagine a scene", "Invente uma cena", "Imagina una escena"))+'</h2>'+(r?photo(prev,description):'<p>'+t("How about a cat selling ice cream on the moon?", "Que tal um gato vendendo sorvete na Lua?", "¿Qué tal un gato vendiendo helados en la Luna?")+'</p>')+'<form onsubmit="event.preventDefault();submitTurn(document.querySelector(\'#phrase\').value)"><input id="phrase" required maxlength="120" aria-label="'+t("Sentence", "Frase", "Frase")+'" placeholder="'+t("Write your sentence", "Escreva sua frase", "Escribe tu frase")+'"><button>'+t("Pass it on", "Passar adiante", "Pasar al siguiente")+'</button></form>')
+show(title+'<span id="clock" role="timer" aria-label="'+t('Time remaining','Tempo restante','Tiempo restante')+'">1:30</span><h2>'+t("Draw this scene", "Desenhe a frase", "Dibuja la escena")+'</h2><p>'+esc(prev)+'</p><p id="keyHelp">'+t('Arrow keys move. Space starts or stops drawing. Shift + arrow moves faster. Escape lifts the pen. Tab leaves the canvas. You can also send a written clue.','Use as setas para mover. Espaço começa ou para o traço. Shift e seta aceleram. Esc levanta o lápis. Tab sai da área. Você também pode enviar uma pista escrita.','Las flechas mueven el lápiz. Espacio inicia o termina el trazo. Mayús y flecha aceleran. Esc levanta el lápiz. Tab sale del lienzo. También puedes enviar una pista escrita.')+'</p><div class="pad"><canvas tabindex="0" role="application" aria-describedby="keyHelp" width="800" height="480" aria-label="'+t("Drawing area", "Área de desenho", "Área de dibujo")+'"></canvas><span id="cursor" aria-hidden="true"></span></div><div class="tools" role="group" aria-label="'+t('Drawing tools','Ferramentas de desenho','Herramientas de dibujo')+'"></div><label class="description" for="description">'+t('Describe the drawing or write a clue without giving the answer','Descreva o desenho ou escreva uma pista sem revelar a resposta','Describe el dibujo o escribe una pista sin revelar la respuesta')+'</label><textarea rows="2" maxlength="240" id="description"></textarea>'+btn(t("Pass it on", "Passar adiante", "Pasar al siguiente"),'sendArt()'))
 draw()
 let lastSecond=90;const end=Date.now()+90000
 tick=setInterval(()=>{
  const n=Math.max(0,Math.ceil((end-Date.now())/1000))
  $('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
  $('#clock').className=n<=10?'warn':''
+ if([60,30,10,5].includes(n)&&lastSecond!==n)$('#announce').textContent=n+t(' seconds left',' segundos restantes',' segundos restantes')
  if(n>0&&n<=5&&lastSecond!==n)cue([81])
  lastSecond=n
  if(!n)sendArt(true)
@@ -436,14 +472,45 @@ function draw(){
 let c=$('canvas'),g=c.getContext('2d'),colors=['#201a38','#ef4058','#ff922e','#ffd633','#13ad80','#3581f7','#9843de','#ffffff'],color=colors[0],history=[],active=false
 g.fillStyle='white';g.fillRect(0,0,800,480);g.lineCap='round'
 let bar=$('.tools')
-colors.forEach((v,i)=>{let b=document.createElement('button');b.className='dot'+(!i?' selected':'');b.style.background=v;b.ariaLabel=[t("Black", "Preto", "Negro"),t("Red", "Vermelho", "Rojo"),t("Orange", "Laranja", "Naranja"),t("Yellow", "Amarelo", "Amarillo"),t("Green", "Verde", "Verde"),t("Blue", "Azul", "Azul"),t("Purple", "Roxo", "Morado"),t("Eraser", "Borracha", "Borrador")][i];b.onclick=()=>{color=v;$('.selected').classList.remove('selected');b.classList.add('selected')};bar.append(b)})
+colors.forEach((v,i)=>{let b=document.createElement('button');b.className='dot'+(!i?' selected':'');b.style.background=v;b.ariaLabel=[t("Black", "Preto", "Negro"),t("Red", "Vermelho", "Rojo"),t("Orange", "Laranja", "Naranja"),t("Yellow", "Amarelo", "Amarillo"),t("Green", "Verde", "Verde"),t("Blue", "Azul", "Azul"),t("Purple", "Roxo", "Morado"),t("Eraser", "Borracha", "Borrador")][i];b.title=b.ariaLabel;b.ariaPressed=String(i===0);b.onclick=()=>{$('.selected').ariaPressed='false';b.ariaPressed='true';color=v;$('.selected').classList.remove('selected');b.classList.add('selected')};bar.append(b)})
 bar.insertAdjacentHTML('beforeend','<input type="range" min="2" max="42" value="8" aria-label="'+t("Brush size", "Espessura", "Grosor")+'"><button>'+t("Undo", "Desfazer", "Deshacer")+'</button>')
-bar.lastChild.onclick=()=>{if(history.length)g.putImageData(history.pop(),0,0)}
+bar.lastChild.onclick=()=>{lift();if(history.length){g.putImageData(history.pop(),0,0);$('#announce').textContent=t('Stroke undone','Traço desfeito','Trazo deshecho')}}
+let x=400,y=240,down=false
+const cursor=$('#cursor')
+function lift(){down=false;cursor.className=''}
+function position(){
+ cursor.style.left=x/8+'%';cursor.style.top=y/4.8+'%'
+ cursor.className=down?'down':''
+ $('#announce').textContent=(down?t('Drawing','Desenhando','Dibujando'):t('Pen up','Lápis levantado','Lápiz levantado'))+', X '+Math.round(x/8)+'%, Y '+Math.round(y/4.8)+'%'
+}
+function startLine(x,y){
+ history.push(g.getImageData(0,0,800,480));if(history.length>16)history.shift()
+ g.lineWidth=+$('.tools input').value;g.strokeStyle=color;g.beginPath();g.moveTo(x,y);g.lineTo(x+.01,y);g.stroke()
+}
+c.onblur=lift
+c.onfocus=position
+c.onkeydown=e=>{
+ if(active||e.altKey||e.ctrlKey||e.metaKey)return
+ const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+ if(delta){
+  e.preventDefault()
+  const step=e.shiftKey?24:4
+  x=Math.max(0,Math.min(800,x+delta[0]*step))
+  y=Math.max(0,Math.min(480,y+delta[1]*step))
+  if(down){g.lineTo(x,y);g.stroke()}
+ }else if(e.key===' '||e.key==='Enter'){
+  e.preventDefault();if(e.repeat)return
+  down=!down;if(down)startLine(x,y)
+ }else if(e.key==='Escape'){lift()}else return
+ position()
+}
 function point(e){let b=c.getBoundingClientRect();return [(e.clientX-b.left)*800/b.width,(e.clientY-b.top)*480/b.height]}
-c.onpointerdown=e=>{if(active)return;c.setPointerCapture(e.pointerId);active=true;history.push(g.getImageData(0,0,800,480));if(history.length>16)history.shift();g.lineWidth=+$('.tools input').value;g.strokeStyle=color;g.beginPath();let [x,y]=point(e);g.moveTo(x,y);g.lineTo(x+.01,y);g.stroke()}
+c.onpointerdown=e=>{if(active)return;lift();c.setPointerCapture(e.pointerId);active=true;[x,y]=point(e);startLine(x,y);cursor.style.display='none'}
+c.addEventListener?.('keydown',()=>cursor.style.display='')
+c.addEventListener?.('blur',()=>cursor.style.display='')
 c.onpointermove=e=>{if(active&&c.hasPointerCapture(e.pointerId)){g.lineTo(...point(e));g.stroke()}}
 c.onlostpointercapture=()=>active=false
-sendArt=auto=>auto||history.length?submitTurn(c.toDataURL('image/jpeg',.78)):fail(t("Draw something first.", "Faça um desenho antes de enviar.", "Dibuja algo primero."))}
+sendArt=auto=>auto||history.length||$('#description').value.trim()?submitTurn(c.toDataURL('image/jpeg',.78),!history.length):fail(t("Draw or write a clue first.", "Desenhe ou escreva uma pista antes de enviar.", "Dibuja o escribe una pista primero."))}
 function newGame(){
  if(server||round!==rounds())return
  clearInterval(tick)
@@ -472,8 +539,9 @@ function replayControl(){
  if(server)return '<p role="status">'+t('The host can start a new game here.','Quem criou a sala pode iniciar outro jogo aqui.','Quien creó la sala puede iniciar otro juego aquí.')+'</p>'
  return btn(t('Start new game','Iniciar novo jogo','Iniciar nuevo juego'),'newGame()','alt')+'<small>'+t('Scores reset. With fewer than 2 players, the room reopens for invites.','A pontuação volta a zero. Com menos de 2 jogadores, a sala reabre para convites.','Los puntos vuelven a cero. Con menos de 2 jugadores, la sala se abre para invitaciones.')+'</small>'
 }
-function gallery(){if(!books[album]){server.send({type:'story',album});return show('<p role="status">'+t('Loading story…','Carregando história…','Cargando historia…')+'</p>'+btn(t('Retry','Tentar de novo','Reintentar'),'gallery()')+exit)}if(!album)cue([60,64,67,72]);panel();show('<small id="gallery">'+t('STORY ','HISTÓRIA ','HISTORIA ')+(album+1)+' / '+books.length+'</small><h2>'+t("Here’s the twist!", "Deu nisso!", "¡Así quedó!")+'</h2>'+books[album].map((a,i)=>'<aside><small>'+esc(a.name)+(i&&i%2===0?' +'+a.points+' pts':'')+'</small>'+(i%2?photo(a.value):'<p>'+esc(a.value)+'</p>')+'</aside>').join('')+btn(album===books.length-1?t("Replay stories", "Rever histórias", "Revisar historias"):t("Next story", "Próxima história", "Siguiente historia"),'album=(album+1)%books.length;gallery()')+replayControl()+exit);scrollTo(0,0)}
-show(`<img class="mascot" src="gato.svg" alt=""><h1>Gartic Pirata</h1><p>Choose your language<br>Escolha seu idioma<br>Elige tu idioma</p><form>${btn('English','choose(0)')}${btn('Português','choose(1)','alt')}${btn('Español','choose(2)','alt')}</form>`)
+function gallery(){if(!books[album]){server.send({type:'story',album});return show('<p role="status">'+t('Loading story…','Carregando história…','Cargando historia…')+'</p>'+btn(t('Retry','Tentar de novo','Reintentar'),'gallery()')+exit)}if(!album)cue([60,64,67,72]);panel();show('<small id="gallery">'+t('STORY ','HISTÓRIA ','HISTORIA ')+(album+1)+' / '+books.length+'</small><h2>'+t("Here’s the twist!", "Deu nisso!", "¡Así quedó!")+'</h2>'+books[album].map((a,i)=>'<aside><small>'+esc(a.name)+(i&&i%2===0?' +'+a.points+' pts':'')+'</small>'+(i%2?photo(a.value,a.description,a.name):'<p>'+esc(a.value)+'</p>')+'</aside>').join('')+btn(album===books.length-1?t("Replay stories", "Rever histórias", "Revisar historias"):t("Next story", "Próxima história", "Siguiente historia"),'album=(album+1)%books.length;gallery()')+replayControl()+exit);scrollTo(0,0)}
+show(`<img class="mascot" src="gato.svg" alt="Orange pirate cat with an eye patch"><h1>Gartic Pirata</h1><p>Choose your language<br><span lang="pt-BR">Escolha seu idioma</span><br><span lang="es">Elige tu idioma</span></p><form>${btn('English','choose(0)')}${btn('Português','choose(1)','alt')}${btn('Español','choose(2)','alt')}</form>`)
 $('#app button').focus()
+if($('#app').querySelectorAll)$('#app').querySelectorAll('form button').forEach((el,i)=>el.lang=['en','pt-BR','es'][i])
 function choose(i){startAudio();cue([67,72]);$('#lang').hidden=false;$('#lang').value=i;language(i)}
 </script></html>
